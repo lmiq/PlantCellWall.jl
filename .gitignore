@@ -1,1 +1,9 @@
 /Manifest*.toml
+src/completa/54frames.dcd
+src/completa/pcw.dcd
+old*
+results*
+src/completa/si.pdf
+src/completa/pcw.pdb
+.gitignore
+src/completa/pcw.psf
