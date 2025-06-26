@@ -7,3 +7,6 @@ src/completa/si.pdf
 src/completa/pcw.pdb
 .gitignore
 src/completa/pcw.psf
+src/figures/macrofiber_lignin_by_chain/*
+
+src/completa/vmdscene.tga

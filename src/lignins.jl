@@ -1,6 +1,8 @@
 
 
-lignin_solvated = SegmentSelection("lignin_solvated",
+export lignin_solvated, lignin_fiber, lignin_crosslinked
+
+lignin_solvated = SegmentSelection("lignin-solvated",
   " J1 J2 J3 J4 J5 J6 J7 J8 J9 J10 J11 J13 
     J14 J17 J20 J22 J26 J28 J34 J40 J42 J48 
     J49 J51 J52 J53 J55 J57 J60 J65 J69 J71 
@@ -17,7 +19,7 @@ lignin_solvated = SegmentSelection("lignin_solvated",
     L83 L84 L88 L89 L90 L91 L95 L96 "  
 )
 
-lignin_fiber = SegmentSelection("lignin_fiber",
+lignin_fiber = SegmentSelection("lignin-fiber",
   " L12A L15A L19A L23A L25A L27A L29A L32A 
     L44A L45A L46A L56A L64A L66A L68A L70A 
     L85A L87A L92A L98A 
@@ -29,7 +31,7 @@ lignin_fiber = SegmentSelection("lignin_fiber",
     85C 87C 92C 98C "
 ) 
 
-lignin_crosslinked = SegmentSelection("lignin_crosslinked",
+lignin_crosslinked = SegmentSelection("lignin-crosslinked",
   " J4 J16 J18 J21 J24 J30 J31 J35 J36 
     J37 J33 J38 J39 J41 J43 J47 J50 
     J54 J58 J59 J61 J62 J63 J67 
@@ -46,42 +48,73 @@ lignin_crosslinked = SegmentSelection("lignin_crosslinked",
     L99 "
 )
 
-export run_complexmixtures 
-function run_complexmixtures(;
-    sol = lignin_solvated,
-    pdb = read_pdb("$src/completa/pcw.pdb"),
-    dcd = "$src/completa/pcw.dcd",
-)
-    solute = AtomSelection(select(pdb, at -> sol(at)); nmols=1)
-    solvent = AtomSelection(select(pdb, "water"); natomspermol=3)
-    r = coordination_number(dcd, solute, solvent, Options(bulk_range=(15,20)))
-    save("$src/results/$(sol.name).json", r)
-    return r
+export lignin_ring
+function lignin_ring(at)
+    (lignin_solvated(at) || lignin_crosslinked(at) || lignin_fiber(at)) &&
+    name(at) in ("C6", "C5", "C4", "C3", "C2", "C1")
+end
+
+
+export plot_guai_lignin_solvated
+function plot_guai_lignin_solvated()
+    plt = plot_guai(; 
+        r=load("$src_dir/results/lignin-solvated.json"), 
+        pdb=read_pdb("$src_dir/completa/pcw.pdb"), 
+        sol=lignin_solvated
+    )
+    savefig(plt, "$src_dir/figures/guai_water/lignin-solvated.png")
+    return plt
+end
+
+export plot_guai_lignin_fiber
+function plot_guai_lignin_fiber()
+    plt = plot_guai(; 
+        r=load("$src_dir/results/lignin-fiber.json"), 
+        pdb=read_pdb("$src_dir/completa/pcw.pdb"), 
+        sol=lignin_fiber
+    )
+    savefig(plt, "$src_dir/figures/guai_water/lignin-fiber.png")
+    return plt
+end
+
+export plot_guai_lignin_crosslinked
+function plot_guai_lignin_crosslinked()
+    plt = plot_guai(; 
+        r=load("$src_dir/results/lignin-crosslinked.json"), 
+        pdb=read_pdb("$src_dir/completa/pcw.pdb"), 
+        sol=lignin_crosslinked
+    )
+    savefig(plt, "$src_dir/figures/guai_water/lignin-crosslinked.png")
+    return plt
 end
 
 export plot_guai
 function plot_guai(;
-    r = load("$src/results/lignin_solvated.json"),
-    pdb = read_pdb("$src/completa/pcw.pdb"),
+    r = load("$src_dir/results/lignin-solvated.json"),
+    pdb = read_pdb("$src_dir/completa/pcw.pdb"),
+    sol = lignin_solvated,
 )
 
     groups = OrderedDict(
-        "Guaiacyl" => at -> lignin_solvated(at) && resname(at) == "GUAI",
-        "Aromatic" => at -> lignin_solvated(at) && name(at) in ["C5", "C4", "C3", "C2", "C1", "H6", "H2"],
-        "Aliphatic chain" => at -> lignin_solvated(at) && name(at) in ["H7", "C7", "C8", "H8", "C9", "H91", "H92"],
-        "Methyl" => at -> lignin_solvated(at) && name(at) in ["C10", "H101", "H102", "H103"],
-        "Hydroxil (1)" => at -> lignin_solvated(at) && name(at) in ["O7", "HO7"],
-        "Hydroxil (2)" => at -> lignin_solvated(at) && name(at) in ["O9", "HO9"],
-        "O (ether bridge)" => at -> lignin_solvated(at) && name(at) in ["O4"],
-        "O (methyl ether)" => at -> lignin_solvated(at) && name(at) in ["O3"],
+        "Guaiacyl" => at -> sol(at) && resname(at) == "GUAI",
+        "Aromatic" => at -> sol(at) && name(at) in ["C6", "C5", "C4", "C3", "C2", "C1", "H6", "H2"],
+        "Aliphatic chain" => at -> sol(at) && name(at) in ["H7", "C7", "C8", "H8", "C9", "H91", "H92"],
+        "Methyl" => at -> sol(at) && name(at) in ["C10", "H101", "H102", "H103"],
+        "Hydroxil (1)" => at -> sol(at) && name(at) in ["O7", "HO7"],
+        "Hydroxil (2)" => at -> sol(at) && name(at) in ["O9", "HO9"],
+        "O (ether bridge)" => at -> sol(at) && name(at) in ["O4"],
+        "O (methyl ether)" => at -> sol(at) && name(at) in ["O3"],
 
 
     )
     ref = contributions(r, SoluteGroup(select(pdb, groups["Guaiacyl"])); type=:coordination_number)
 
     default(lw=2)
-    plt = plot(MolSimStyle; c=:tab10)
+    plt = plot(MolSimStyle; palette=:okabe_ito)
     for (key, sel) in groups
+        if key == "Guaiacyl"
+            continue
+        end
         c = contributions(r, SoluteGroup(select(pdb, sel)); type=:coordination_number) ./ ref
         plot!(plt, r.d, c, label=key)
     end
@@ -90,7 +123,9 @@ function plot_guai(;
         xlims=(1.5,4),
         ylims=(0, 0.6),
         xlabel="Distance / Å",
-        ylabel=L"N / N^{\textrm{Guaiacyl}}_\textrm{lignin-solvated}"
+        ylabel=latexstring("N / N^\\textrm{Guaiacyl}_\\textrm{"*sol.name*"}"),
+        legend_title="Guaiacyl groups",
+        dpi=300,
     )
     return plt
 end
